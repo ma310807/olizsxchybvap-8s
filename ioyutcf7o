@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShareUp — Compartilhe sua tela</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 0%, #202f67 0, transparent 35%),
+        #080b14;
+      color: #fff;
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    header {
+      height: 72px;
+      max-width: 1200px;
+      margin: auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .logo span { color: #758cff; }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #9ca4b7;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffb84d;
+    }
+
+    .dot.online { background: #44e093; }
+
+    main {
+      max-width: 1200px;
+      margin: auto;
+      padding: 60px 24px;
+    }
+
+    .hero {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 45px;
+    }
+
+    h1 {
+      font-size: clamp(38px, 6vw, 64px);
+      line-height: 1.05;
+      letter-spacing: -2px;
+      margin-bottom: 18px;
+    }
+
+    h1 span {
+      background: linear-gradient(90deg, #758cff, #a56bff);
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      color: #9ca4b7;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+
+    .card {
+      max-width: 850px;
+      margin: auto;
+      background: rgba(17, 22, 37, .85);
+      border: 1px solid #252c42;
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 30px 100px #0006;
+    }
+
+    .join {
+      display: flex;
+      gap: 12px;
+    }
+
+    input {
+      flex: 1;
+      background: #0c101c;
+      border: 1px solid #2b3247;
+      border-radius: 12px;
+      padding: 15px;
+      color: white;
+      font-size: 16px;
+      outline: none;
+      text-transform: uppercase;
+    }
+
+    input:focus { border-color: #7186ff; }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: #6078ff;
+      transition: .2s;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: #7186ff;
+    }
+
+    button.secondary {
+      background: #222a3c;
+    }
+
+    button.danger {
+      background: #d7475a;
+    }
+
+    .divider {
+      height: 1px;
+      background: #252c42;
+      margin: 24px 0;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+    }
+
+    .room {
+      display: none;
+    }
+
+    .room-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .code {
+      color: #8093ff;
+      font-family: monospace;
+      font-size: 18px;
+    }
+
+    .video-wrap {
+      position: relative;
+      background: #05070c;
+      border: 1px solid #252c42;
+      border-radius: 16px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .placeholder {
+      position: absolute;
+      color: #697187;
+      text-align: center;
+    }
+
+    .controls {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 25px;
+      left: 50%;
+      transform: translate(-50%, 100px);
+      background: #fff;
+      color: #111;
+      border-radius: 12px;
+      padding: 12px 18px;
+      opacity: 0;
+      transition: .25s;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media(max-width: 600px) {
+      main { padding-top: 30px; }
+      .join { flex-direction: column; }
+      .room-header { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="logo">Share<span>Up</span></div>
+  <div class="status">
+    <div class="dot" id="dot"></div>
+    <span id="connectionText">Conectando...</span>
+  </div>
+</header>
+
+<main>
+  <section id="home">
+    <div class="hero">
+      <h1>Sua tela. <span>Seu amigo.</span><br>Sem complicação.</h1>
+      <p>
+        Crie uma sala e compartilhe o código. A transmissão acontece
+        diretamente pelo navegador usando WebRTC.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="join">
+        <input id="roomInput" maxlength="8" placeholder="Digite o código da sala" />
+        <button onclick="joinRoom()">Entrar na sala</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="actions">
+        <button class="secondary" onclick="createRoom()">+ Criar nova sala</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card room" id="room">
+    <div class="room-header">
+      <div>
+        <small style="color:#81899d">CÓDIGO DA SALA</small>
+        <div class="code" id="roomCode">--------</div>
+      </div>
+
+      <button class="secondary" onclick="copyInvite()">Copiar convite</button>
+    </div>
+
+    <div class="video-wrap">
+      <div class="placeholder" id="placeholder">
+        Aguardando compartilhamento de tela...
+      </div>
+      <video id="video" autoplay playsinline></video>
+    </div>
+
+    <div class="controls">
+      <button id="shareButton" onclick="shareScreen()">Compartilhar tela</button>
+      <button class="danger" onclick="leaveRoom()">Sair</button>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+  let ws;
+  let pc;
+  let currentRoom;
+  let localStream;
+
+  const video = document.getElementById("video");
+
+  const rtcConfig = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" }
+    ]
+  };
+
+  function connectSocket() {
+    const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    ws = new WebSocket(`${protocol}//${location.host}`);
+
+    ws.onopen = () => {
+      document.getElementById("dot").classList.add("online");
+      document.getElementById("connectionText").textContent = "Online";
+    };
+
+    ws.onmessage = async event => {
+      const msg = JSON.parse(event.data);
+
+      if (msg.type === "joined") {
+        openRoom(msg.room);
+      }
+
+      if (msg.type === "peer-joined") {
+        await createPeer();
+      }
+
+      if (msg.type === "offer") {
+        await createPeer();
+
+        await pc.setRemoteDescription(msg.data);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        send("answer", answer);
+      }
+
+      if (msg.type === "answer") {
+        await pc.setRemoteDescription(msg.data);
+      }
+
+      if (msg.type === "ice" && msg.data) {
+        try {
+          await pc.addIceCandidate(msg.data);
+        } catch {}
+      }
+
+      if (msg.type === "error") toast(msg.message);
+    };
+
+    ws.onclose = () => {
+      document.getElementById("dot").classList.remove("online");
+      document.getElementById("connectionText").textContent = "Offline";
+      setTimeout(connectSocket, 2000);
+    };
+  }
+
+  connectSocket();
+
+  function send(type, data) {
+    ws.send(JSON.stringify({
+      type,
+      room: currentRoom,
+      data
+    }));
+  }
+
+  function randomCode() {
+    return Math.random().toString(36).substring(2, 8).toUpperCase();
+  }
+
+  function createRoom() {
+    currentRoom = randomCode();
+    send("join", null);
+  }
+
+  function joinRoom() {
+    const code = document.getElementById("roomInput").value.trim().toUpperCase();
+
+    if (!code) {
+      toast("Digite o código da sala.");
+      return;
+    }
+
+    currentRoom = code;
+    send("join", null);
+  }
+
+  function openRoom(code) {
+    currentRoom = code;
+    document.getElementById("home").style.display = "none";
+    document.getElementById("room").style.display = "block";
+    document.getElementById("roomCode").textContent = code;
+  }
+
+  async function createPeer() {
+    if (pc) return;
+
+    pc = new RTCPeerConnection(rtcConfig);
+
+    pc.onicecandidate = e => {
+      if (e.candidate) send("ice", e.candidate);
+    };
+
+    pc.ontrack = e => {
+      video.srcObject = e.streams[0];
+      document.getElementById("placeholder").style.display = "none";
+    };
+
+    if (localStream) {
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    }
+  }
+
+  async function shareScreen() {
+    try {
+      localStream = await navigator.mediaDevices.getDisplayMedia({
+        video: {
+          frameRate: { ideal: 30, max: 60 }
+        },
+        audio: true
+      });
+
+      video.srcObject = localStream;
+      document.getElementById("placeholder").style.display = "none";
+
+      if (pc) pc.close();
+      pc = null;
+
+      await createPeer();
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      send("offer", offer);
+
+      document.getElementById("shareButton").textContent = "Compartilhando ✓";
+
+      localStream.getVideoTracks()[0].onended = () => {
+        document.getElementById("shareButton").textContent = "Compartilhar tela";
+      };
+    } catch (e) {
+      toast("Compartilhamento cancelado.");
+    }
+  }
+
+  function copyInvite() {
+    const url =
+      `${location.origin}${location.pathname}?room=${currentRoom}`;
+
+    navigator.clipboard.writeText(url);
+    toast("Link copiado!");
+  }
+
+  function leaveRoom() {
+    localStream?.getTracks().forEach(t => t.stop());
+    pc?.close();
+    location.href = location.pathname;
+  }
+
+  function toast(message) {
+    const el = document.getElementById("toast");
+    el.textContent = message;
+    el.classList.add("show");
+
+    setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  const inviteRoom = new URLSearchParams(location.search).get("room");
+
+  if (inviteRoom) {
+    window.addEventListener("load", () => {
+      const timer = setInterval(() => {
+        if (ws?.readyState === WebSocket.OPEN) {
+          clearInterval(timer);
+          currentRoom = inviteRoom.toUpperCase();
+          send("join", null);
+        }
+      }, 100);
+    });
+  }
+</script>
+</body>
+</html>
